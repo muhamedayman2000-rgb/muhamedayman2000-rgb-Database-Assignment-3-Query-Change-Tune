@@ -34,9 +34,7 @@ ORDER BY
     END,
     RemainingAmount DESC;
 
-
-
-   -- Task 2 — A New Department
+--================================================= Task 2 — A New Department ==========================================
 
    -- 2.1
    Insert  
@@ -68,4 +66,51 @@ DECLARE @DeptId INT = SCOPE_IDENTITY();
   insert
   into [identity].Roles(Code , Name , Description)
   values ('TEACHING_ASSISTANTS' , 'Teaching Assistants' , 'Manage tasks and help instructor');
-         
+
+
+  --================================================= Task 3 — Invoice Numbers ==========================================
+
+   --3.1
+     CREATE SEQUENCE InvoiceNumberSequence
+     start with 1
+     INCREMENT by 1 ;
+
+
+     --3.2
+     insert into finance.Invoices (InvoiceNumber , StudentId , TermId ,TotalAmount ,  PaidAmount , CurrencyCode , IssuedAtUtc , DueAtUtc , CreatedAtUtc)
+     values
+     ( 
+        concat( 'LAB-INV-' , YEAR(GETDATE()) , '-' , FORMAT(next value for InvoiceNumberSequence , '000000'))  ,
+        1001,
+        5,
+        4500,
+        0,
+        'EGP',
+        '2026-12-1',
+        '2027-1-1',
+        SYSUTCDATETIME()
+
+     )
+     select *
+     from finance.Invoices
+     where StudentId = 1001
+
+
+     --3.3
+
+     BEGIN TRANSACTION;
+
+DECLARE @InvoiceNumber NVARCHAR(50);
+
+SET @InvoiceNumber = CONCAT(
+    'LAB-INV-',
+    YEAR(GETDATE()),
+    '-',
+    FORMAT(NEXT VALUE FOR dbo.InvoiceNumberSequence, '000000')
+);
+
+SELECT @InvoiceNumber AS GeneratedInvoiceNumber;
+
+ROLLBACK TRANSACTION;
+
+SELECT NEXT VALUE FOR dbo.InvoiceNumberSequence;
