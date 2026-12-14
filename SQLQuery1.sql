@@ -230,3 +230,23 @@ WHERE Email = @Email;
 
   --7.7
 
+
+     --================================================= Task 8 — When the Estimate Is Wrong ==========================
+
+  declare @from DateTime = '2026-1-1';
+    declare @to DateTime = '2026-12-1';
+
+  SELECT InvoiceNumber, StudentId, TotalAmount, PaidAmount, DueAtUtc
+FROM finance.Invoices
+WHERE DueAtUtc >= @from AND DueAtUtc < @to
+ORDER BY TotalAmount - PaidAmount DESC
+OPTION(RECOMPILE);
+
+    --================================================= Task 9 — One of Each ==========================================
+
+    SELECT distinct TotalAmount
+FROM finance.Invoices
+
+
+    SELECT distinct Id
+FROM finance.Invoices
