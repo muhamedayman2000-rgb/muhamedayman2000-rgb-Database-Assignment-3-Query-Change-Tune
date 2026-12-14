@@ -114,3 +114,106 @@ SELECT @InvoiceNumber AS GeneratedInvoiceNumber;
 ROLLBACK TRANSACTION;
 
 SELECT NEXT VALUE FOR dbo.InvoiceNumberSequence;
+
+  --================================================= Task 4 — Next Summer's Timetable ==========================
+
+  declare @SummerId int ;
+
+ DECLARE @SummerTermId INT;
+
+  select @SummerTermId = Id
+  from delivery.AcademicTerms
+  where Name = 'SUMMER' 
+
+  insert into delivery.Sections (CourseId , TermId , SectionCode , Location , CreatedAtUtc)
+  select CourseId ,
+         @SummerTermId ,
+         SectionCode ,
+         Location,
+         SYSUTCDATETIME()
+  from [delivery].Sections
+  
+  
+
+   --================================================= Task 7 — Make It Faster ==========================
+
+   --7.1 
+   set statistics io on ;
+   SELECT Id, Email
+FROM [identity].Users
+WHERE YEAR(CreatedAtUtc) = 2026
+AND MONTH(CreatedAtUtc) = 3;
+
+--To
+
+   SELECT Id, Email
+FROM [identity].Users
+WHERE CreatedAtUtc >= '2026-3-1' and CreatedAtUtc < '2026-4-1'
+   set statistics io off ;
+
+   --7.2
+   SELECT Id, InvoiceId, Amount
+FROM finance.Payments
+WHERE DATEDIFF(DAY, PaidAtUtc,
+               SYSUTCDATETIME()) <= 30;
+
+--To
+
+ SELECT Id, InvoiceId, Amount
+FROM finance.Payments
+WHERE  PaidAtUtc >= DATEADD(DAY , -30 , SYSUTCDATETIME())
+
+   --7.3
+   SELECT Id, FirstName, LastName
+FROM [identity].Users
+WHERE LEFT(LastName, 3) = N'Abd';
+
+-- To
+   SELECT Id, FirstName, LastName
+FROM [identity].Users
+WHERE LastName LIKE N'Abd%'  
+
+   --7.4
+    SELECT *
+FROM operations.AuditLogs
+WHERE Id + 1 = 50001;
+
+--To
+    SELECT *
+FROM operations.AuditLogs
+WHERE Id = 50000;
+
+    --7.5
+     SELECT Id, TotalAmount, PaidAmount
+FROM finance.Invoices
+WHERE InvoiceNumber
+      = N'LAB-INV-2026-000001';
+
+--To
+
+ SELECT Id, TotalAmount, PaidAmount
+FROM finance.Invoices
+WHERE InvoiceNumber
+      = 'LAB-INV-2026-000001';
+
+      --7.6
+      SELECT
+    name,
+    collation_name
+FROM sys.columns
+WHERE object_id = OBJECT_ID('[identity].Users')
+AND name = 'Email';
+
+      DECLARE @Email NVARCHAR(320) = N'...';
+SELECT Id, FirstName, LastName
+FROM [identity].Users
+WHERE UPPER(Email) = UPPER(@Email);
+
+--To
+ DECLARE @Email NVARCHAR(320) = N'...';
+SELECT Id, FirstName, LastName
+FROM [identity].Users
+WHERE Email = @Email;
+
+  --7.7
+
