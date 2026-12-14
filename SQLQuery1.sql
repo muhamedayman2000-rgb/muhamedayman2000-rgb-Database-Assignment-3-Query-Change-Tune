@@ -133,6 +133,109 @@ SELECT NEXT VALUE FOR dbo.InvoiceNumberSequence;
          SYSUTCDATETIME()
   from [delivery].Sections
 
+     --================================================= Task 5 — Management Reports ==========================
+
+  --5.1
+  select Code , Title , CreditHours
+  from academic.Courses
+  order by CreditHours desc , Title
+
+  --5.2
+  select top(5) Id , StudentNumber
+  from [identity].StudentProfiles
+  order by NEWID()
+
+  --5.3
+  select Email
+  from [identity].Users
+  where Email LIKE N'[ ' + NCHAR(9) + NCHAR(10) + NCHAR(13) + NCHAR(160) + N']%'
+   OR Email LIKE N'%[ ' + NCHAR(9) + NCHAR(10) + NCHAR(13) + NCHAR(160) + N']';
+
+  --5.4
+   select Email
+  from [identity].Users
+  where Email COLLATE Latin1_General_BIN2 
+      <>LOWER(Email) COLLATE Latin1_General_BIN2
+  
+
+  --5.5
+    select Email
+  from [identity].Users
+  where Email NOT LIKE '%_@%.%';
+  
+  --5.6
+     select distinct  SUBSTRING(Email,CHARINDEX('@',Email) + 1,LEN(Email)) as Provider
+  from [identity].Users
+  where Email LIKE '%_@%.%'
+  order by Provider
+
+  --5.7
+  select Id , FirstName , LastLoginAtUtc 
+   from [identity].Users
+   order by LastLoginAtUtc desc
+
+   --5.8
+  DECLARE @From datetime2 =
+    CAST('2026-10-01' AS datetime2) AT TIME ZONE 'Egypt Standard Time' AT TIME ZONE 'UTC';
+DECLARE @To datetime2 =
+    CAST('2026-11-01' AS datetime2) AT TIME ZONE 'Egypt Standard Time' AT TIME ZONE 'UTC';
+
+SELECT Id, InvoiceId, Amount, PaidAtUtc
+FROM finance.Payments
+WHERE PaidAtUtc >= @From AND PaidAtUtc < @To
+
+
+
+   --5.9
+
+SELECT
+    Id,
+    InvoiceId,
+    Amount,
+    PaidAtUtc AT TIME ZONE 'UTC'
+               AT TIME ZONE 'Egypt Standard Time' AS PaidAtCairo
+FROM finance.Payments
+WHERE
+    CAST(
+        PaidAtUtc AT TIME ZONE 'UTC'
+                   AT TIME ZONE 'Egypt Standard Time'
+        AS TIME
+    ) >= '00:00:00'
+    AND
+    CAST(
+        PaidAtUtc AT TIME ZONE 'UTC'
+                   AT TIME ZONE 'Egypt Standard Time'
+        AS TIME
+    ) < '05:00:00';
+
+
+
+    --5.10
+    select Id , Topic
+    from attendance.AttendanceSessions
+    where DATENAME(WEEKDAY , SessionDate) = 'Friday'
+
+    --5.11
+    select PhoneNumber
+    from [identity].Users
+    where PhoneNumber Like '01[0,1,2,5]%'
+
+    --5.12
+       select Id , FirstName, CONCAT(
+                              LEFT(PhoneNumber,3),
+                              REPLICATE('*',LEN(PhoneNumber)-5),
+                              RIGHT(PhoneNumber,2))
+
+       from [identity].Users
+
+    --5.13-------
+    select CAST(RIGHT(InvoiceNumber,CHARINDEX('-', REVERSE(InvoiceNumber)) - 1) as int) as last
+    from finance.Invoices
+    order by last 
+  
+   --5.14
+
+
      --================================================= Task 6 — Reading the Plan ==========================
 
   SELECT TOP (15)
