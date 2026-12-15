@@ -232,9 +232,81 @@ WHERE
     select CAST(RIGHT(InvoiceNumber,CHARINDEX('-', REVERSE(InvoiceNumber)) - 1) as int) as last
     from finance.Invoices
     order by last 
-  
-   --5.14
 
+   --5.14
+   select Id , Title ,
+   Case
+   when EstimatedMinutes Is NULL THEN 'Not set'
+   ELSE CONCAT(EstimatedMinutes / 60 , ' h' ,
+               EstimatedMinutes % 60 , ' min') 
+   END as DurationTime
+   from content.Lessons ;
+
+   --5.15
+   select Body
+   from communication.Announcements
+   where Body Like '%[%]%';
+
+   --5.16
+   select top(5) WITH TIES Id , InvoiceNumber , TotalAmount
+   from finance.Invoices
+   order by TotalAmount desc
+
+   --5.17
+   select top 10 PERCENT  Id , InvoiceId, PaymentMethodId , Amount
+   from finance.Payments
+   order by Amount desc
+
+   --5.18
+   select Id , Location
+   from delivery.Sections
+   where Location <> 'Hall A' 
+   OR Location IS NULL
+
+   --5.19
+  SELECT
+    Id,
+    InvoiceNumber,
+    TotalAmount,
+    PaidAmount,
+    (TotalAmount - PaidAmount) AS Reminder,
+
+    CASE
+        WHEN PaidAmount = 0 THEN 'Not Paid'
+        ELSE 'Partially Paid'
+    END AS IsPartialPaid,
+
+    CASE
+        WHEN DueAtUtc < SYSUTCDATETIME() THEN 'Overdue'
+        ELSE 'Not Overdue'
+    END AS IsOverdue,
+
+    ROUND(
+        (CAST(PaidAmount AS DECIMAL(10,2)) / NULLIF(TotalAmount, 0)) * 100,
+        1
+    ) AS PercentagePaid
+FROM finance.Invoices
+WHERE PaidAmount < TotalAmount
+ORDER BY Reminder DESC;
+
+  --5.20
+  select Id , Concat(FirstName,LastName) as FullName , CreatedAtUtc
+  from [identity].Users
+  order by CreatedAtUtc desc
+  OFFSET 40 ROWS
+  FETCH Next 20 ROWS ONLY ;
+
+  --5.21
+  declare @LastId int = 1205849;
+  select top(50) Id , ActorUserId , EntitySchema , EntityKey , EntityName
+  from operations.AuditLogs
+  where Id > @LastId
+  order by Id 
+
+  --5.22
+  select Top(10) Id , InvoiceId , PaymentMethodId , Amount , CreatedAtUtc
+  from finance.Payments
+  order by CreatedAtUtc desc , Id desc
 
      --================================================= Task 6 — Reading the Plan ==========================
 
@@ -353,3 +425,61 @@ FROM finance.Invoices
 
     SELECT distinct Id
 FROM finance.Invoices
+
+    --================================================= Task 11 — End of Semester Changes ==========================================
+    --11.1
+ 
+    update academic.Courses
+    set PassingScore = 65
+   where Code = ' DSAI-101'
+
+   --11.2
+   SELECT
+    Id,
+    FinalScore,
+    CASE
+        WHEN FinalScore >= 90 THEN 'A'
+        WHEN FinalScore >= 80 THEN 'B'
+        WHEN FinalScore >= 70 THEN 'C'
+        WHEN FinalScore >= 60 THEN 'D'
+        ELSE 'F'
+    END AS LetterGrade
+FROM delivery.Enrollments
+WHERE EnrollmentStatusId = 4
+  AND FinalScore IS NOT NULL;
+
+  --11.3
+
+  select * 
+  from [Identity].Roles ;
+
+  DELETE
+  from [Identity].Roles
+  where Id = 6 ;
+
+  --11.4
+
+  CREATE TABLE finance.PaymentStaging
+(
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    InvoiceId INT NOT NULL,
+    PaymentMethodId INT NOT NULL,
+    Amount DECIMAL(18,2) NOT NULL,
+    CreatedAtUtc DATETIME2(3) NOT NULL
+);
+INSERT INTO finance.PaymentStaging
+    (InvoiceId, PaymentMethodId, Amount, CreatedAtUtc)
+VALUES
+    (101, 1, 1500.00, SYSUTCDATETIME()),
+    (102, 2, 2500.00, SYSUTCDATETIME()),
+    (103, 1, 750.00, SYSUTCDATETIME());
+
+    TRUNCATE TABLE finance.PaymentStaging
+
+  --11.5
+  DROP Table IF EXISTS
+  finance.PaymentStaging,
+  dbo.CoursesArchive2;
+
+
+
