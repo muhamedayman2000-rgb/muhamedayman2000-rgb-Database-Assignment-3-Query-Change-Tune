@@ -308,6 +308,39 @@ ORDER BY Reminder DESC;
   from finance.Payments
   order by CreatedAtUtc desc , Id desc
 
+
+  ;WITH CleanLessons AS
+(
+    SELECT UPPER(TRIM(Title)) AS CleanTitle, MAX(EstimatedMinutes) AS EstimatedMinutes
+    FROM content.Lessons
+    WHERE IsPublished = 1
+    GROUP BY UPPER(TRIM(Title))
+)
+SELECT TOP (10) CleanTitle,
+       LEN(CleanTitle) AS TitleLength,
+       CASE WHEN EstimatedMinutes IS NULL THEN 'Not set'
+            WHEN EstimatedMinutes <= 15 THEN 'Quick'
+            WHEN EstimatedMinutes <= 45 THEN 'Standard'
+            ELSE 'Long' END AS LessonLength
+FROM CleanLessons
+WHERE LEN(CleanTitle) > 40
+ORDER BY LEN(CleanTitle) DESC, CleanTitle ASC;
+
+-- 5.24
+SELECT TOP (12)
+       CONVERT(CHAR(7), DueAtUtc, 120) AS DueMonth,
+       CurrencyCode,
+       CASE WHEN PaidAmount = 0 THEN 'Not paid' ELSE 'Partially paid' END AS PaymentState,
+       COUNT(*) AS InvoiceCount,
+       SUM(TotalAmount - PaidAmount) AS TotalRemaining
+FROM finance.Invoices
+WHERE DueAtUtc < SYSUTCDATETIME()
+  AND PaidAmount < TotalAmount
+GROUP BY CONVERT(CHAR(7), DueAtUtc, 120), CurrencyCode,
+         CASE WHEN PaidAmount = 0 THEN 'Not paid' ELSE 'Partially paid' END
+ORDER BY DueMonth DESC, CurrencyCode, PaymentState;
+GO
+
      --================================================= Task 6 — Reading the Plan ==========================
 
   SELECT TOP (15)
@@ -404,6 +437,18 @@ FROM [identity].Users
 WHERE Email = @Email;
 
   --7.7
+  DECLARE @LastName NVARCHAR(100) = N'Hassan';
+SELECT Id, FirstName, Email
+FROM [identity].Users
+WHERE (@LastName IS NULL OR LastName = @LastName)
+OPTION (RECOMPILE);
+
+
+--7.8
+SELECT Id, Email FROM [identity].Users WHERE CONVERT(DATE, CreatedAtUtc) = '2026-03-15';
+SELECT Id, Email FROM [identity].Users
+WHERE CreatedAtUtc >= '2026-03-15' AND CreatedAtUtc < '2026-03-16';
+GO
 
 
      --================================================= Task 8 — When the Estimate Is Wrong ==========================
@@ -425,6 +470,10 @@ FROM finance.Invoices
 
     SELECT distinct Id
 FROM finance.Invoices
+
+ --================================================= Task 10 ==========================================
+  -- Written answer is in NOTES.md.
+
 
     --================================================= Task 11 — End of Semester Changes ==========================================
     --11.1
@@ -482,4 +531,32 @@ VALUES
   dbo.CoursesArchive2;
 
 
+      --================================================= Task 12 — The Auditors Are Coming ==========================================
 
+       CREATE TABLE academic.CoursePassMarkHistory
+    (
+        Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        CourseId INT NOT NULL,
+        OldPassingScore DECIMAL(9,2) NULL,
+        NewPassingScore DECIMAL(9,2) NULL,
+        ChangedAtUtc DATETIME2(3) NOT NULL,
+        ChangedBy SYSNAME NOT NULL
+    );
+
+-- Change one department's courses and capture the change atomically.
+UPDATE academic.Courses
+SET PassingScore = 70
+OUTPUT INSERTED.Id, DELETED.PassingScore, INSERTED.PassingScore,
+       SYSUTCDATETIME(), SUSER_SNAME()
+INTO academic.CoursePassMarkHistory
+    (CourseId, OldPassingScore, NewPassingScore, ChangedAtUtc, ChangedBy)
+WHERE DepartmentId = (SELECT Id FROM academic.Departments WHERE Code = 'DSAI')
+  AND PassingScore <> 70;
+
+-- 12.2 - Create archive with SELECT INTO once, then use DELETE...OUTPUT.
+-- This assumes the source table columns shown here; adjust to its real definition if different.
+BEGIN
+    SELECT TOP (0) *, CAST(NULL AS DATETIME2(3)) AS ArchivedAtUtc
+    INTO communication.AnnouncementsArchive
+    FROM communication.Announcements;
+END;
